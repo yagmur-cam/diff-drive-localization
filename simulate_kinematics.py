@@ -2,7 +2,7 @@
 
 import numpy as np 
 import matplotlib.pyplot as plt 
-from scipy.integrate import odeint
+from scipy.integrate import odeint # turns derivatives into positions
 
 # robot parameters, units are pixels
 r = 15 # wheel radius 
@@ -17,9 +17,12 @@ dphiRA = 1.4*np.ones(timeVector.shape)
 # define a system of differential equations
 # x[0] = x, x[1] = y, x[2] = theta 
 # timePoints is the vector of simulation time 
+# doesn't compute positions, answers "if the robot is at state x at time t, how fast is each part of the state changing?"
 def differentialModel(x, t, timePoints, sC, rC, dhpiLArray, dphiRArray):
-    dphiLt = np.interp(t, timePoints, dhpiLArray) # value of dphL at time t 
-    dphiRt = np.interp(t, timePoints, dphiRArray) # value of dphiR at time t 
+    # look up the wheel speeds at time t 
+    # interp, unlike odeint estimates the wheel speeds at that exact time, not in between time points
+    dphiLt = np.interp(t, timePoints, dhpiLArray) 
+    dphiRt = np.interp(t, timePoints, dphiRArray) 
 
     dxdt = 0.5*rC*dphiLt*np.cos(x[2]) + 0.5*rC*dphiRt*np.cos(x[2])
     dydt = 0.5*rC*dphiLt*np.sin(x[2]) + 0.5*rC*dphiRt*np.sin(x[2])
@@ -34,6 +37,7 @@ def differentialModel(x, t, timePoints, sC, rC, dhpiLArray, dphiRArray):
 # x, y, theta 
 initialState = np.array([500, 400, 0])
 # solve the forward kinematics problem 
+# has 10,000 rows and 3 columns, [x, y, phi] at each time 
 solutionArray = odeint(differentialModel, initialState,
                        timeVector, args=(timeVector, s, r, dphiLA, dphiRA))
 
