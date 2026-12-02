@@ -1,0 +1,127 @@
+import numpy as np 
+import pygame
+
+# speeds are not fixed, they change with the keyboard 
+# unlike "odeint", we compute one state per frame 
+# no file, live variables instead
+
+pygame.init()
+
+# units are pixels 
+size = width, height = 1200, 800
+screen = pygame.display.set_mode(size) # the window 
+clock = pygame.time.Clock()
+body_radius = 30 
+heading_length = 45 
+wheel_radius = 8 
+wheel_offset = 30 # s/2 from the simulation
+color_body = (100, 150, 255)
+color_heading = (255, 80, 80)
+color_wheels = (200, 200, 200)
+color_trajectory = (255, 255, 153)
+# the state [x, y, theta]
+# start at screen center
+x = width / 2
+y = height / 2
+theta = 0 # heading 
+u_L, u_R = 0, 0
+r = 15 
+s = 4*r # 60 
+step = 0.2 # how much one key press changes a speed
+u_max = 5 
+
+# the loop (sense → think → act)
+running = True 
+coordinates = []
+font = pygame.font.SysFont("monospace", 20)
+# fill → append the point → draw trajectory → draw robot → flip 
+while running:
+    # these need to run every frame, not once 
+    # tick exactly once per frame, in step 1
+    dt = clock.tick(60) / 1000 # returns the miliseconds since last frame
+    # events (QUIT + KEYDOWN)
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False 
+        # changing the left/right wheel speeds with the keyboard--teleop feature 
+        # Like driving: ↑/↓ change both wheels (faster or slower), and ←/→ make one wheel faster and the other slower (turn)
+        elif event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_UP: # faster forward
+                u_L += step
+                u_R += step
+            elif event.key == pygame.K_DOWN: # slower, than backward 
+                u_L -= step 
+                u_R -= step
+            # right wheel faster --> w > 0 → left turn
+            elif event.key == pygame.K_LEFT: # turn left 
+                u_L -= step 
+                u_R += step
+            elif event.key == pygame.K_RIGHT: # turn right 
+                u_L += step
+                u_R -= step
+            elif event.key == pygame.K_SPACE: # stop 
+                u_L = 0
+                u_R = 0
+
+    # clamp u_L, u_R (value, low, high)
+    u_L = np.clip(u_L, -u_max, u_max)
+    u_R = np.clip(u_R, -u_max, u_max)
+
+    # the next steps turn the new wheel speeds into motion 
+    # kinematics
+    v = r*(u_R+ u_L) / 2
+    w = r*(u_R - u_L) / s
+
+    # Euler step 
+    x += v*np.cos(theta)*dt
+    y += v*np.sin(theta)*dt
+    screen_y = height - y # with the new y 
+    theta += w*dt
+
+    screen.fill((0, 0, 0)) # background color
+    coordinates.append((x, screen_y))
+    if len(coordinates) > 2000:
+        coordinates.pop(0) # remove the oldest point
+
+    #draw: fill, trajectory, body, heading, wheels
+    if len(coordinates) > 1: 
+        pygame.draw.aalines(screen, color_trajectory, False, coordinates)
+
+    # draw the robot from its pose------------------------------------------------------------------------------
+    # body 
+    # center = (x[i], screen_y[i])
+    # surface, color, center, radius
+    pygame.draw.circle(screen, color_body, (x, screen_y), body_radius)
+
+    # heading 
+    # frames: columns are axes 
+    # starts and center and ends at center+L in the heading direction
+    # surface, color, start, end, width
+    pygame.draw.line(screen, color_heading, (x, screen_y), 
+            (x+heading_length*np.cos(theta), screen_y-heading_length*np.sin(theta)), 4)
+
+    # wheels 
+    # "left of the robot" is the direction (−sin θ, cos θ)
+    pygame.draw.circle(screen, color_wheels, # left wheel 
+            (x-wheel_offset*np.sin(theta),  screen_y-wheel_offset*np.cos(theta)), wheel_radius) 
+    pygame.draw.circle(screen, color_wheels, 
+            (x+wheel_offset*np.sin(theta),  screen_y+wheel_offset*np.cos(theta)), wheel_radius) # right wheel 
+
+    # HUD (heads-up display)
+    hud_lines = [f"v: {v:.1f} px/s", f"w: {w:.2f} rad/s", f"left wheel speed (u_L): {u_L:.1f} rad/s", 
+                    f"right wheel speed (u_R): {u_R:.1f} rad/s", f"heading (theta): {np.degrees(theta) % 360:.0f} deg"]
+    for i, line in enumerate(hud_lines):
+        text_y = 10 + 25*i # one render per line, moving y down about 25 px each time
+        text_img = font.render(line, True, (255, 255, 255)) # turns a str into an img
+        screen.blit(text_img, (10, text_y)) # fixed robot position (x, y)
+    pygame.display.flip()
+
+pygame.quit()
+
+
+
+# key mapping 
+# space = stop, and clamp both speeds to [-u_max, u_max]
+# key events vs held keys 
+# KEYDOWN in the event loop fires once per press, so speed changes in steps 
+# pygame.key.get_pressed() is true while held, but speed changes every frame, so must scale by dt 
