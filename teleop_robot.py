@@ -27,13 +27,30 @@ theta = 0 # heading
 u_L, u_R = 0, 0
 r = 15 
 s = 4*r # 60 
-step = 0.2 # how much one key press changes a speed
-u_max = 5 
+step = 0.5 # how much one key press changes a speed
+u_max = 10
 
 # the loop (sense → think → act)---------------------------------------------------------------------------------------------------
 running = True 
 coordinates = []
 font = pygame.font.SysFont("monospace", 20)
+
+
+def draw_wheel_arrows(wx, wy, u):
+    # unequal arrows mean a turn
+    # "forward" is (cos θ, −sin θ), the - is the y flip
+    # when u is negative, length is negative, so the arrow automatically points backward
+    arrow_scale = 3
+    length = arrow_scale*r*u
+    end_x = wx + length*np.cos(theta)
+    end_y = wy - length*np.sin(theta)
+    if u >= 0: # color by sign 
+        color = (80, 220, 120)
+    else:
+        color = (255, 150, 50)
+    pygame.draw.line(screen, color, (wx, wy), (end_x, end_y), 4)
+
+
 # fill → append the point → draw trajectory → draw robot → flip 
 while running:
     # these need to run every frame, not once 
@@ -113,6 +130,10 @@ while running:
             (x-wheel_offset*np.sin(theta),  screen_y-wheel_offset*np.cos(theta)), wheel_radius) 
     pygame.draw.circle(screen, color_wheels, 
             (x+wheel_offset*np.sin(theta),  screen_y+wheel_offset*np.cos(theta)), wheel_radius) # right wheel 
+    left_x, left_y = x-wheel_offset*np.sin(theta),  screen_y-wheel_offset*np.cos(theta)
+    right_x, right_y = x+wheel_offset*np.sin(theta),  screen_y+wheel_offset*np.cos(theta)
+    draw_wheel_arrows(left_x, left_y, u_L)
+    draw_wheel_arrows(right_x, right_y, u_R)
 
     # HUD (heads-up display)
     hud_lines = [f"v: {v:.1f} px/s", f"w: {w:.2f} rad/s", f"left wheel speed (u_L): {u_L:.1f} rad/s", 
