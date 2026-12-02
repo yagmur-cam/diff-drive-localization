@@ -30,7 +30,7 @@ s = 4*r # 60
 step = 0.2 # how much one key press changes a speed
 u_max = 5 
 
-# the loop (sense → think → act)
+# the loop (sense → think → act)---------------------------------------------------------------------------------------------------
 running = True 
 coordinates = []
 font = pygame.font.SysFont("monospace", 20)
@@ -45,7 +45,7 @@ while running:
             running = False 
         # changing the left/right wheel speeds with the keyboard--teleop feature 
         # Like driving: ↑/↓ change both wheels (faster or slower), and ←/→ make one wheel faster and the other slower (turn)
-        elif event.type == pygame.KEYDOWN:
+        elif event.type == pygame.KEYDOWN: # KEYDOWN in the event loop fires once per press, so speed changes in steps 
             if event.key == pygame.K_UP: # faster forward
                 u_L += step
                 u_R += step
@@ -68,11 +68,11 @@ while running:
     u_R = np.clip(u_R, -u_max, u_max)
 
     # the next steps turn the new wheel speeds into motion 
-    # kinematics
+    # kinematics------------------------------------------------------------------------------------------------------------------
     v = r*(u_R+ u_L) / 2
     w = r*(u_R - u_L) / s
 
-    # Euler step 
+    # Euler step -----------------------------------------------------------------------------------------------------------------
     x += v*np.cos(theta)*dt
     y += v*np.sin(theta)*dt
     screen_y = height - y # with the new y 
@@ -83,11 +83,18 @@ while running:
     if len(coordinates) > 2000:
         coordinates.pop(0) # remove the oldest point
 
-    #draw: fill, trajectory, body, heading, wheels
+    # background grid
+    # vertical lines
+    for gx in range(0, width, 100): # every 100 px
+        pygame.draw.line(screen, (40, 40, 40), (gx, 0), (gx, height))
+    # horizontal lines
+    for gy in range(0, height, 100):
+        pygame.draw.line(screen, (40, 40, 40), (0, gy), (width, gy))
+
+    #draw: fill, trajectory, body, heading, wheels----------------------------------------------------------------------------------
     if len(coordinates) > 1: 
         pygame.draw.aalines(screen, color_trajectory, False, coordinates)
 
-    # draw the robot from its pose------------------------------------------------------------------------------
     # body 
     # center = (x[i], screen_y[i])
     # surface, color, center, radius
@@ -113,15 +120,9 @@ while running:
     for i, line in enumerate(hud_lines):
         text_y = 10 + 25*i # one render per line, moving y down about 25 px each time
         text_img = font.render(line, True, (255, 255, 255)) # turns a str into an img
-        screen.blit(text_img, (10, text_y)) # fixed robot position (x, y)
+        screen.blit(text_img, (10, text_y)) 
     pygame.display.flip()
 
 pygame.quit()
 
 
-
-# key mapping 
-# space = stop, and clamp both speeds to [-u_max, u_max]
-# key events vs held keys 
-# KEYDOWN in the event loop fires once per press, so speed changes in steps 
-# pygame.key.get_pressed() is true while held, but speed changes every frame, so must scale by dt 
