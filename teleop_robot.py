@@ -11,10 +11,7 @@ pygame.init()
 size = width, height = 1200, 800
 screen = pygame.display.set_mode(size) # the window 
 clock = pygame.time.Clock()
-body_radius = 30 
 heading_length = 45 
-wheel_radius = 8 
-wheel_offset = 30 # s/2 from the simulation
 color_body = (100, 150, 255)
 color_heading = (255, 80, 80)
 color_wheels = (200, 200, 200)
@@ -60,8 +57,21 @@ def to_screen(px, py, x, y, theta): # rotate, translate, flip y
     return (screen_x, screen_y)
 
 
+def draw_rect(cx, cy, length, width, color):
+    # cx, cy: rectangle center, in the ROBOT frame
+    # FL, FR, BR, BL
+    corners = [(cx + length/2, cy + width/2),
+        (cx + length/2, cy - width/2),
+        (cx - length/2, cy - width/2),
+        (cx - length/2, cy + width/2),]
+    points = []
+    # px, py = the corner (robot frame), and x, y, theta = the robot's pose
+    for px, py in corners:
+        points.append(to_screen(px, py, x, y, theta)) # convert 
+    pygame.draw.polygon(screen, color, points)
+
+
 # fill → append the point → draw trajectory → draw robot → flip 
-corners = [(35, 25), (35, -25), (-35, -25), (-35, 25)] # robot frame, 70 long × 50 wide
 while running:
     # these need to run every frame, not once 
     # tick exactly once per frame, in step 1
@@ -123,11 +133,7 @@ while running:
         pygame.draw.aalines(screen, color_trajectory, False, coordinates)
 
     # draw the body 
-    # FL, FR, BR, BL
-    screen_points = []
-    for px, py in corners:
-        screen_points.append(to_screen(px, py, x, y, theta))
-    pygame.draw.polygon(screen, color_body, screen_points)
+    draw_rect(0, 0, 70, 50, color_body)
 
     # heading 
     # frames: columns are axes 
@@ -143,8 +149,8 @@ while running:
     # in the robot frame, the wheels sit at (0, +s/2) (left) and (0, −s/2) (right): on the robot's sideways axis, half the wheelbase out
     left_x, left_y = to_screen(0, s/2, x, y, theta)
     right_x, right_y = to_screen(0, -s/2, x, y, theta)
-    pygame.draw.circle(screen, color_wheels, (left_x, left_y), wheel_radius) # left wheel
-    pygame.draw.circle(screen, color_wheels, (right_x, right_y), wheel_radius) # right wheel 
+    draw_rect(0, s/2, 24, 10, color_wheels) # left wheel
+    draw_rect(0, -s/2, 24, 10, color_wheels) # right wheel 
     #left_x, left_y = x-wheel_offset*np.sin(theta),  screen_y-wheel_offset*np.cos(theta)
     #right_x, right_y = x+wheel_offset*np.sin(theta),  screen_y+wheel_offset*np.cos(theta)
     draw_wheel_arrows(left_x, left_y, u_L)
