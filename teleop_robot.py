@@ -51,7 +51,17 @@ def draw_wheel_arrows(wx, wy, u):
     pygame.draw.line(screen, color, (wx, wy), (end_x, end_y), 4)
 
 
+# converts one point and returns one screen position
+# "take this point on the robot, and tell me where it is on screen"
+def to_screen(px, py, x, y, theta): # rotate, translate, flip y 
+    x_w = x + px*np.cos(theta) - py*np.sin(theta)
+    y_w = y + px*np.sin(theta) + py*np.cos(theta)
+    screen_x, screen_y = x_w, height - y_w
+    return (screen_x, screen_y)
+
+
 # fill → append the point → draw trajectory → draw robot → flip 
+corners = [(35, 25), (35, -25), (-35, -25), (-35, 25)] # robot frame, 70 long × 50 wide
 while running:
     # these need to run every frame, not once 
     # tick exactly once per frame, in step 1
@@ -112,26 +122,31 @@ while running:
     if len(coordinates) > 1: 
         pygame.draw.aalines(screen, color_trajectory, False, coordinates)
 
-    # body 
-    # center = (x[i], screen_y[i])
-    # surface, color, center, radius
-    pygame.draw.circle(screen, color_body, (x, screen_y), body_radius)
+    # draw the body 
+    # FL, FR, BR, BL
+    screen_points = []
+    for px, py in corners:
+        screen_points.append(to_screen(px, py, x, y, theta))
+    pygame.draw.polygon(screen, color_body, screen_points)
 
     # heading 
     # frames: columns are axes 
     # starts and center and ends at center+L in the heading direction
-    # surface, color, start, end, width
-    pygame.draw.line(screen, color_heading, (x, screen_y), 
-            (x+heading_length*np.cos(theta), screen_y-heading_length*np.sin(theta)), 4)
+    # heading line: start = robot-frame (0, 0), end = (heading_length, 0)
+    start = to_screen(0, 0, x, y, theta) # start at robot's center
+    end = to_screen(heading_length, 0, x, y, theta) # end 45 px straight ahead of the center
+    pygame.draw.line(screen, color_heading, start, end, 4)
 
     # wheels 
+    # make the wheel positions use "to_screen", then turn wheels into rectangles
     # "left of the robot" is the direction (−sin θ, cos θ)
-    pygame.draw.circle(screen, color_wheels, # left wheel 
-            (x-wheel_offset*np.sin(theta),  screen_y-wheel_offset*np.cos(theta)), wheel_radius) 
-    pygame.draw.circle(screen, color_wheels, 
-            (x+wheel_offset*np.sin(theta),  screen_y+wheel_offset*np.cos(theta)), wheel_radius) # right wheel 
-    left_x, left_y = x-wheel_offset*np.sin(theta),  screen_y-wheel_offset*np.cos(theta)
-    right_x, right_y = x+wheel_offset*np.sin(theta),  screen_y+wheel_offset*np.cos(theta)
+    # in the robot frame, the wheels sit at (0, +s/2) (left) and (0, −s/2) (right): on the robot's sideways axis, half the wheelbase out
+    left_x, left_y = to_screen(0, s/2, x, y, theta)
+    right_x, right_y = to_screen(0, -s/2, x, y, theta)
+    pygame.draw.circle(screen, color_wheels, (left_x, left_y), wheel_radius) # left wheel
+    pygame.draw.circle(screen, color_wheels, (right_x, right_y), wheel_radius) # right wheel 
+    #left_x, left_y = x-wheel_offset*np.sin(theta),  screen_y-wheel_offset*np.cos(theta)
+    #right_x, right_y = x+wheel_offset*np.sin(theta),  screen_y+wheel_offset*np.cos(theta)
     draw_wheel_arrows(left_x, left_y, u_L)
     draw_wheel_arrows(right_x, right_y, u_R)
 
