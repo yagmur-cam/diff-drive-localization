@@ -144,8 +144,7 @@ while running:
     pygame.draw.line(screen, color_heading, start, end, 4)
 
     # wheels 
-    # make the wheel positions use "to_screen", then turn wheels into rectangles
-    # "left of the robot" is the direction (−sin θ, cos θ)
+    # # wheels: robot-frame rectangles at (0, ±s/2)
     # in the robot frame, the wheels sit at (0, +s/2) (left) and (0, −s/2) (right): on the robot's sideways axis, half the wheelbase out
     left_x, left_y = to_screen(0, s/2, x, y, theta)
     right_x, right_y = to_screen(0, -s/2, x, y, theta)
