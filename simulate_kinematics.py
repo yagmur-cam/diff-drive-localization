@@ -1,3 +1,10 @@
+"""
+simulate_kinematics.py: v1, offline simulation
+Solves the diff-drive forward kinematics with odeint for fixed wheel speeds
+and saves the trajectory (x, y, theta) to simData.npy.
+Run this before animate_robot.py.
+"""
+
 # solve the differential drive mobile robot forward kinematics problem
 
 import numpy as np 

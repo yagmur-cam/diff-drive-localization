@@ -1,3 +1,9 @@
+"""
+animate_robot.py: v1, offline playback
+Loads simData.npy and replays the precomputed trajectory in pygame.
+No physics here, drawing only.
+"""
+
 import pygame
 import numpy as np 
 
