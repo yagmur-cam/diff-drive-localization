@@ -8,7 +8,7 @@ import numpy as np
 import pygame
 
 # speeds are not fixed, they change with the keyboard 
-# unlike "odeint", we compute one state per frame 
+# unlike "odeint", we computeg one state per frame 
 # no file, live variables instead
 
 pygame.init()
