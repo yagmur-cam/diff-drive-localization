@@ -92,8 +92,10 @@ def draw_robot(screen, pose, u_L, u_R, r, s, color):
     # in the robot frame, the wheels sit at (0, +s/2) (left) and (0, −s/2) (right): on the robot's sideways axis, half the wheelbase out
     left_x, left_y = to_screen(screen, pose, 0, s/2) # left wheel center
     right_x, right_y = to_screen(screen, pose, 0, -s/2) # right wheel center
-    draw_rect(screen, pose, left_x, left_y, 24, 10, color_wheels) # left wheel
-    draw_rect(screen, pose, right_x, right_y, 24, 10, color_wheels) # right wheel 
+    # wheel center in the robot frame 0, s/2 and 0, -s/2
+    draw_rect(screen, pose, 0, s/2, 24, 10, color_wheels) # left wheel
+    draw_rect(screen, pose, 0, -s/2, 24, 10, color_wheels) # right wheel 
+    # in screen coordinates
     draw_wheel_arrows(screen, pose, left_x, left_y, u_L, r)
     draw_wheel_arrows(screen, pose, right_x, right_y, u_R, r)
 

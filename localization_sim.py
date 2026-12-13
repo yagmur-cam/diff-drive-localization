@@ -9,7 +9,7 @@ Keyboard teleop using robot_model + drawing.
 import numpy as np 
 import pygame
 from robot_model import step, kinematics
-from drawing import draw_grid, draw_robot, draw_rect, draw_wheel_arrows, draw_hud, to_screen
+from drawing import draw_grid, draw_robot, draw_hud, to_screen
 
 
 # speeds are not fixed, they change with the keyboard 
@@ -22,11 +22,8 @@ pygame.init()
 size = width, height = 1200, 800
 screen = pygame.display.set_mode(size) # the window 
 clock = pygame.time.Clock()
-heading_length = 45 
-color_body = (100, 150, 255)
-color_heading = (255, 80, 80)
-color_wheels = (200, 200, 200)
 color_trajectory = (255, 255, 153)
+color_body = (100, 150, 255)
 # start at screen center
 # pose becomes one variable, instead of 3 gloabl variables (x, y, theta)
 pose = (width/2, height/2, 0) # passed into every function that needs it
@@ -75,63 +72,24 @@ while running:
     u_R = np.clip(u_R, -u_max, u_max)
 
     # the next steps turn the new wheel speeds into motion 
-    # kinematics------------------------------------------------------------------------------------------------------------------
-    v = r*(u_R+ u_L) / 2
-    w = r*(u_R - u_L) / s
-
-    # Euler step -----------------------------------------------------------------------------------------------------------------
-    x += v*np.cos(theta)*dt
-    y += v*np.sin(theta)*dt
-    screen_y = height - y # with the new y 
-    theta += w*dt
+    # kinematics + Euler step
+    v, w = kinematics(u_L, u_R, r, s)
+    pose = step(pose, u_L, u_R, r, s, dt)
 
     screen.fill((0, 0, 0)) # background color
-    coordinates.append((x, screen_y))
+    coordinates.append(to_screen(screen, pose, 0, 0)) # the robot's center (0, 0), converted to screen position
     if len(coordinates) > 2000:
         coordinates.pop(0) # remove the oldest point
 
-    # background grid
-    # vertical lines
-    for gx in range(0, width, 100): # every 100 px
-        pygame.draw.line(screen, (40, 40, 40), (gx, 0), (gx, height))
-    # horizontal lines
-    for gy in range(0, height, 100):
-        pygame.draw.line(screen, (40, 40, 40), (0, gy), (width, gy))
-
-    #draw: fill, trajectory, body, heading, wheels----------------------------------------------------------------------------------
-    if len(coordinates) > 1: 
+    draw_grid(screen)
+    if len(coordinates) > 1: # connects all the points in coordinates with smooth lines
         pygame.draw.aalines(screen, color_trajectory, False, coordinates)
-
-    # draw the body 
-    draw_rect(0, 0, 70, 50, color_body)
-
-    # heading 
-    # frames: columns are axes 
-    # starts and center and ends at center+L in the heading direction
-    # heading line: start = robot-frame (0, 0), end = (heading_length, 0)
-    start = to_screen(0, 0, x, y, theta) # start at robot's center
-    end = to_screen(heading_length, 0, x, y, theta) # end 45 px straight ahead of the center
-    pygame.draw.line(screen, color_heading, start, end, 4)
-
-    # wheels 
-    # # wheels: robot-frame rectangles at (0, ±s/2)
-    # in the robot frame, the wheels sit at (0, +s/2) (left) and (0, −s/2) (right): on the robot's sideways axis, half the wheelbase out
-    left_x, left_y = to_screen(0, s/2, x, y, theta)
-    right_x, right_y = to_screen(0, -s/2, x, y, theta)
-    draw_rect(0, s/2, 24, 10, color_wheels) # left wheel
-    draw_rect(0, -s/2, 24, 10, color_wheels) # right wheel 
-    #left_x, left_y = x-wheel_offset*np.sin(theta),  screen_y-wheel_offset*np.cos(theta)
-    #right_x, right_y = x+wheel_offset*np.sin(theta),  screen_y+wheel_offset*np.cos(theta)
-    draw_wheel_arrows(left_x, left_y, u_L)
-    draw_wheel_arrows(right_x, right_y, u_R)
+    draw_robot(screen, pose, u_L, u_R, r, s, color_body)
 
     # HUD (heads-up display)
     hud_lines = [f"v: {v:.1f} px/s", f"w: {w:.2f} rad/s", f"left wheel speed (u_L): {u_L:.1f} rad/s", 
-                    f"right wheel speed (u_R): {u_R:.1f} rad/s", f"heading (theta): {np.degrees(theta) % 360:.0f} deg"]
-    for i, line in enumerate(hud_lines):
-        text_y = 10 + 25*i # one render per line, moving y down about 25 px each time
-        text_img = font.render(line, True, (255, 255, 255)) # turns a str into an img
-        screen.blit(text_img, (10, text_y)) 
+                    f"right wheel speed (u_R): {u_R:.1f} rad/s", f"heading (theta): {np.degrees(pose[2]) % 360:.0f} deg"]
+    draw_hud(screen, font, hud_lines)
     pygame.display.flip()
 
 pygame.quit()
