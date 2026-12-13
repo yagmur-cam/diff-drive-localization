@@ -26,7 +26,8 @@ color_trajectory = (255, 255, 153)
 color_body = (100, 150, 255)
 # start at screen center
 # pose becomes one variable, instead of 3 gloabl variables (x, y, theta)
-pose = (width/2, height/2, 0) # passed into every function that needs it
+true_pose = (width/2, height/2, 0) # passed into every function that needs it
+est_pose = (width/2, height/2, 0)
 u_L, u_R = 0, 0
 r = 15 
 s = 4*r # 60 
@@ -74,21 +75,23 @@ while running:
     # the next steps turn the new wheel speeds into motion 
     # kinematics + Euler step
     v, w = kinematics(u_L, u_R, r, s)
-    pose = step(pose, u_L, u_R, r, s, dt)
+    true_pose = step(true_pose, u_L, u_R, r, s, dt)
+    est_pose = step(est_pose, u_L, u_R, r, s, dt)
 
     screen.fill((0, 0, 0)) # background color
-    coordinates.append(to_screen(screen, pose, 0, 0)) # the robot's center (0, 0), converted to screen position
+    coordinates.append(to_screen(screen, true_pose, 0, 0)) # the robot's center (0, 0), converted to screen position
     if len(coordinates) > 2000:
         coordinates.pop(0) # remove the oldest point
 
     draw_grid(screen)
     if len(coordinates) > 1: # connects all the points in coordinates with smooth lines
         pygame.draw.aalines(screen, color_trajectory, False, coordinates)
-    draw_robot(screen, pose, u_L, u_R, r, s, color_body)
+    draw_robot(screen, est_pose, u_L, u_R, r, s, (150, 150, 150))
+    draw_robot(screen, true_pose, u_L, u_R, r, s, color_body)
 
     # HUD (heads-up display)
     hud_lines = [f"v: {v:.1f} px/s", f"w: {w:.2f} rad/s", f"left wheel speed (u_L): {u_L:.1f} rad/s", 
-                    f"right wheel speed (u_R): {u_R:.1f} rad/s", f"heading (theta): {np.degrees(pose[2]) % 360:.0f} deg"]
+                    f"right wheel speed (u_R): {u_R:.1f} rad/s", f"heading (theta): {np.degrees(true_pose[2]) % 360:.0f} deg"]
     draw_hud(screen, font, hud_lines)
     pygame.display.flip()
 
