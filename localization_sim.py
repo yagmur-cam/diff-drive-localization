@@ -27,7 +27,11 @@ color_body = (100, 150, 255)
 # start at screen center
 # pose becomes one variable, instead of 3 gloabl variables (x, y, theta)
 true_pose = (width/2, height/2, 0) # passed into every function that needs it
-est_pose = (width/2, height/2, 0)
+est_pose = (width/2, height/2, 0) # estimate only knows teh commanded speeds
+
+# adding noise to the true robot, because real wheels slip 
+noise_std = 0.3
+
 u_L, u_R = 0, 0
 r = 15 
 s = 4*r # 60 
@@ -72,10 +76,14 @@ while running:
     u_L = np.clip(u_L, -u_max, u_max)
     u_R = np.clip(u_R, -u_max, u_max)
 
+    # adding noisy wheel speeds
+    noisy_u_L = u_L + np.random.normal(0, noise_std) # random noise, 60 times a second
+    noisy_u_R = u_R + np.random.normal(0, noise_std)
+
     # the next steps turn the new wheel speeds into motion 
     # kinematics + Euler step
     v, w = kinematics(u_L, u_R, r, s)
-    true_pose = step(true_pose, u_L, u_R, r, s, dt)
+    true_pose = step(true_pose, noisy_u_L, noisy_u_R, r, s, dt)
     est_pose = step(est_pose, u_L, u_R, r, s, dt)
 
     screen.fill((0, 0, 0)) # background color
@@ -90,8 +98,10 @@ while running:
     draw_robot(screen, true_pose, u_L, u_R, r, s, color_body)
 
     # HUD (heads-up display)
+    error = np.sqrt((true_pose[0]-est_pose[0])**2 + (true_pose[1]- est_pose[1])**2)
     hud_lines = [f"v: {v:.1f} px/s", f"w: {w:.2f} rad/s", f"left wheel speed (u_L): {u_L:.1f} rad/s", 
-                    f"right wheel speed (u_R): {u_R:.1f} rad/s", f"heading (theta): {np.degrees(true_pose[2]) % 360:.0f} deg"]
+                    f"right wheel speed (u_R): {u_R:.1f} rad/s", f"heading (theta): {np.degrees(true_pose[2]) % 360:.0f} deg",
+                    f"position error: {error:.1f} px"]
     draw_hud(screen, font, hud_lines)
     pygame.display.flip()
 
