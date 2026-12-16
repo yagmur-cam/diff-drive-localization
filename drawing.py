@@ -12,6 +12,7 @@ color_body = (100, 150, 255)
 color_heading = (255, 80, 80)
 color_wheels = (200, 200, 200)
 
+# only for points on the robot (robot frame)
 # converts one point and returns one screen position
 # "take this point on the robot, and tell me where it is on screen"
 def to_screen(screen, pose, px, py): # rotate, translate, flip y 

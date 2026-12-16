@@ -30,13 +30,16 @@ true_pose = (width/2, height/2, 0) # passed into every function that needs it
 est_pose = (width/2, height/2, 0) # estimate only knows teh commanded speeds
 
 # adding noise to the true robot, because real wheels slip 
-noise_std = 0.3
+noise_std = 0.3 # wheel slip
+sensor_std = 5 # sensor noise
 
 u_L, u_R = 0, 0
 r = 15 
 s = 4*r # 60 
 speed_step = 0.5 # how much one key press changes a speed
 u_max = 10
+
+landmarks = [(200, 600), (1000, 650), (300, 150), (950, 200)] # fixed points that the robot will see
 
 # the loop (sense → think → act)---------------------------------------------------------------------------------------------------
 running = True 
@@ -76,9 +79,9 @@ while running:
     u_L = np.clip(u_L, -u_max, u_max)
     u_R = np.clip(u_R, -u_max, u_max)
 
-    # adding noisy wheel speeds
-    noisy_u_L = u_L + np.random.normal(0, noise_std) # random noise, 60 times a second
-    noisy_u_R = u_R + np.random.normal(0, noise_std)
+    # adding noisy wheel speeds, proportional noise 
+    noisy_u_L = u_L + np.random.normal(0, noise_std*np.abs(u_L)) # random noise, 60 times a second
+    noisy_u_R = u_R + np.random.normal(0, noise_std*np.abs(u_R))
 
     # the next steps turn the new wheel speeds into motion 
     # kinematics + Euler step
@@ -94,6 +97,18 @@ while running:
     draw_grid(screen)
     if len(coordinates) > 1: # connects all the points in coordinates with smooth lines
         pygame.draw.aalines(screen, color_trajectory, False, coordinates)
+
+    measurements = []
+    robot_screen = to_screen(screen, true_pose, 0, 0)
+    for lx, ly in landmarks: # each landmark acts as a sensor
+        pygame.draw.circle(screen, (255, 140, 0), (lx, height-ly), 8)
+        true_dist = np.sqrt((true_pose[0]-lx)**2 + (true_pose[1]- ly)**2)
+        measured_dist = true_dist + np.random.normal(0, sensor_std) # real sensors aren't perfect
+        measurements.append(measured_dist)
+        # the estimate will use these numbers to correct itself = EKF's update step 
+        # start is the robot's center, end is (lx, height - ly)
+        pygame.draw.line(screen, (90, 90, 90), robot_screen, (lx, height-ly), 1)
+    
     draw_robot(screen, est_pose, u_L, u_R, r, s, (150, 150, 150))
     draw_robot(screen, true_pose, u_L, u_R, r, s, color_body)
 
