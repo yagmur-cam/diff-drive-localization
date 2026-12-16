@@ -28,11 +28,16 @@ color_body = (100, 150, 255)
 # start at screen center
 # pose becomes one variable, instead of 3 gloabl variables (x, y, theta)
 true_pose = (width/2, height/2, 0) # passed into every function that needs it
-est_pose = (width/2, height/2, 0) # estimate only knows teh commanded speeds
 
 # adding noise to the true robot, because real wheels slip 
 noise_std = 0.3 # wheel slip
 sensor_std = 5 # sensor noise
+
+# ---for EKF---
+mu = np.array([width/2, height/2, 0.0]) # estimate only knows the commanded speeds
+P = np.zeros((3, 3)) # we start knowing exactly where we are 
+Q = np.diag([0.05, 0.05, 0.0005]) # wheel-slip uncertainty added per step (a tuning knob)
+R = sensor_std**2 # R is the variance, so it's the std squared
 
 u_L, u_R = 0, 0
 r = 15 
@@ -88,7 +93,7 @@ while running:
     # kinematics + Euler step
     v, w = kinematics(u_L, u_R, r, s)
     true_pose = step(true_pose, noisy_u_L, noisy_u_R, r, s, dt)
-    est_pose = step(est_pose, u_L, u_R, r, s, dt)
+    mu, P = predict(mu, P, u_L, u_R, r, s, dt, Q)
 
     screen.fill((0, 0, 0)) # background color
     coordinates.append(to_screen(screen, true_pose, 0, 0)) # the robot's center (0, 0), converted to screen position
@@ -109,12 +114,16 @@ while running:
         # the estimate will use these numbers to correct itself = EKF's update step 
         # start is the robot's center, end is (lx, height - ly)
         pygame.draw.line(screen, (90, 90, 90), robot_screen, (lx, height-ly), 1)
+
+    # -----------EKF's update step----------
+    for z, lm in zip(measurements, landmarks):
+        mu, P = update(mu, P, z, lm, R)
     
-    draw_robot(screen, est_pose, u_L, u_R, r, s, (150, 150, 150))
+    draw_robot(screen, mu, u_L, u_R, r, s, (150, 150, 150))
     draw_robot(screen, true_pose, u_L, u_R, r, s, color_body)
 
     # HUD (heads-up display)
-    error = np.sqrt((true_pose[0]-est_pose[0])**2 + (true_pose[1]- est_pose[1])**2)
+    error = np.sqrt((true_pose[0]-mu[0])**2 + (true_pose[1]- mu[1])**2)
     hud_lines = [f"v: {v:.1f} px/s", f"w: {w:.2f} rad/s", f"left wheel speed (u_L): {u_L:.1f} rad/s", 
                     f"right wheel speed (u_R): {u_R:.1f} rad/s", f"heading (theta): {np.degrees(true_pose[2]) % 360:.0f} deg",
                     f"position error: {error:.1f} px",
