@@ -36,7 +36,7 @@ sensor_std = 5 # sensor noise
 # ---for EKF---
 mu = np.array([width/2, height/2, 0.0]) # estimate only knows the commanded speeds
 P = np.zeros((3, 3)) # we start knowing exactly where we are 
-Q = np.diag([0.05, 0.05, 0.0005]) # wheel-slip uncertainty added per step (a tuning knob)
+Q = np.diag([0.005, 0.005, 0.00005]) # wheel-slip uncertainty added per step (a tuning knob)
 R = sensor_std**2 # R is the variance, so it's the std squared
 
 u_L, u_R = 0, 0
