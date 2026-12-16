@@ -1,10 +1,10 @@
 """
 localization_sim.py: v3, main program
-Keyboard teleop using robot_model + drawing.
+Drive a diff-drive robot with the arrow keys while an EKF estimates its pose.
+The true robot (blue) moves with wheel-slip noise; the estimate (grey) uses
+the commanded wheel speeds (predict) and noisy range measurements to
+4 landmarks (update, every 10 frames). The circle shows the 3-sigma uncertainty.
 """
-
-# the main loop: keys, step both robots, draw both 
-# drives just like "teleop_robot.py"
 
 import numpy as np 
 import pygame
@@ -12,7 +12,7 @@ from robot_model import step, kinematics
 from drawing import draw_grid, draw_robot, draw_hud, to_screen
 from ekf import predict, update 
 
-
+# drives just like "teleop_robot.py"
 # speeds are not fixed, they change with the keyboard 
 # unlike "odeint", we compute one state per frame 
 # no file, live variables instead
@@ -51,6 +51,7 @@ landmarks = [(200, 600), (1000, 650), (300, 150), (950, 200)] # fixed points tha
 running = True 
 coordinates = []
 font = pygame.font.SysFont("monospace", 20)
+# the update runs 6 times a second (60 / 10), while predict still runs every frame
 frame = 0
 update_every = 10 # update only every 10 frame 
 
@@ -126,12 +127,15 @@ while running:
     draw_robot(screen, mu, u_L, u_R, r, s, (150, 150, 150))
     draw_robot(screen, true_pose, u_L, u_R, r, s, color_body)
 
+    radius = 3 * np.sqrt((P[0, 0] + P[1, 1]) / 2) # P[0, 0] = uncertainty in x, P[1, 1] = uncertainty in y (both in px²)
+    robot2_screen = to_screen(screen, mu, 0, 0)
+    pygame.draw.circle(screen, (211, 211, 211), robot2_screen, radius, 1)
+
     # HUD (heads-up display)
     error = np.sqrt((true_pose[0]-mu[0])**2 + (true_pose[1]- mu[1])**2)
     hud_lines = [f"v: {v:.1f} px/s", f"w: {w:.2f} rad/s", f"left wheel speed (u_L): {u_L:.1f} rad/s", 
                     f"right wheel speed (u_R): {u_R:.1f} rad/s", f"heading (theta): {np.degrees(true_pose[2]) % 360:.0f} deg",
-                    f"position error: {error:.1f} px",
-                    f"dist to L1: {measurements[0]:.0f} px"]
+                    f"position error: {error:.1f} px"]
     draw_hud(screen, font, hud_lines)
     pygame.display.flip()
 
