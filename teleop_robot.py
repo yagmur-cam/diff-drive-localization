@@ -1,8 +1,14 @@
+"""
+teleop_robot.py: v2, interactive single-file version
+Drive the robot with the arrow keys. Integrates the kinematics live
+(Euler step per frame) and draws the robot, grid, wheel arrows and HUD.
+"""
+
 import numpy as np 
 import pygame
 
 # speeds are not fixed, they change with the keyboard 
-# unlike "odeint", we compute one state per frame 
+# unlike "odeint", we computeg one state per frame 
 # no file, live variables instead
 
 pygame.init()
