@@ -10,6 +10,7 @@ import numpy as np
 import pygame
 from robot_model import step, kinematics
 from drawing import draw_grid, draw_robot, draw_hud, to_screen
+from ekf import predict, update 
 
 
 # speeds are not fixed, they change with the keyboard 
@@ -116,7 +117,8 @@ while running:
     error = np.sqrt((true_pose[0]-est_pose[0])**2 + (true_pose[1]- est_pose[1])**2)
     hud_lines = [f"v: {v:.1f} px/s", f"w: {w:.2f} rad/s", f"left wheel speed (u_L): {u_L:.1f} rad/s", 
                     f"right wheel speed (u_R): {u_R:.1f} rad/s", f"heading (theta): {np.degrees(true_pose[2]) % 360:.0f} deg",
-                    f"position error: {error:.1f} px"]
+                    f"position error: {error:.1f} px",
+                    f"dist to L1: {measurements[0]:.0f} px"]
     draw_hud(screen, font, hud_lines)
     pygame.display.flip()
 
