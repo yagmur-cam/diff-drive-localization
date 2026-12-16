@@ -51,12 +51,15 @@ landmarks = [(200, 600), (1000, 650), (300, 150), (950, 200)] # fixed points tha
 running = True 
 coordinates = []
 font = pygame.font.SysFont("monospace", 20)
+frame = 0
+update_every = 10 # update only every 10 frame 
 
 # fill → append the point → draw trajectory → draw robot → flip 
 while running:
     # these need to run every frame, not once 
     # tick exactly once per frame, in step 1
     dt = clock.tick(60) / 1000 # returns the miliseconds since last frame
+    frame += 1
     # events (QUIT + KEYDOWN)
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
@@ -116,8 +119,9 @@ while running:
         pygame.draw.line(screen, (90, 90, 90), robot_screen, (lx, height-ly), 1)
 
     # -----------EKF's update step----------
-    for z, lm in zip(measurements, landmarks):
-        mu, P = update(mu, P, z, lm, R)
+    if frame % update_every == 0:
+        for z, lm in zip(measurements, landmarks):
+            mu, P = update(mu, P, z, lm, R)
     
     draw_robot(screen, mu, u_L, u_R, r, s, (150, 150, 150))
     draw_robot(screen, true_pose, u_L, u_R, r, s, color_body)
