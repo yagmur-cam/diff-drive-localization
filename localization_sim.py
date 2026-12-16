@@ -8,6 +8,7 @@ the commanded wheel speeds (predict) and noisy range measurements to
 
 import numpy as np 
 import pygame
+import matplotlib.pyplot as plt 
 from robot_model import step, kinematics
 from drawing import draw_grid, draw_robot, draw_hud, to_screen
 from ekf import predict, update 
@@ -55,12 +56,20 @@ font = pygame.font.SysFont("monospace", 20)
 frame = 0
 update_every = 10 # update only every 10 frame 
 
+dr_pose = (width/2, height/2, 0) # the no-EKF robot 
+
 # fill → append the point → draw trajectory → draw robot → flip 
+times = []
+err_dr = [] # dead reckoning
+err_ekf = [] # with EKF 
+t = 0
 while running:
     # these need to run every frame, not once 
     # tick exactly once per frame, in step 1
     dt = clock.tick(60) / 1000 # returns the miliseconds since last frame
     frame += 1
+    t += dt # each frame 
+    times.append(t)
     # events (QUIT + KEYDOWN)
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
@@ -98,6 +107,7 @@ while running:
     v, w = kinematics(u_L, u_R, r, s)
     true_pose = step(true_pose, noisy_u_L, noisy_u_R, r, s, dt)
     mu, P = predict(mu, P, u_L, u_R, r, s, dt, Q)
+    dr_pose = step(dr_pose, u_L, u_R, r, s, dt) # with commanded speeds and no update 
 
     screen.fill((0, 0, 0)) # background color
     coordinates.append(to_screen(screen, true_pose, 0, 0)) # the robot's center (0, 0), converted to screen position
@@ -127,6 +137,11 @@ while running:
     draw_robot(screen, mu, u_L, u_R, r, s, (150, 150, 150))
     draw_robot(screen, true_pose, u_L, u_R, r, s, color_body)
 
+    dr_error = np.sqrt((true_pose[0]-dr_pose[0])**2 + (true_pose[1]- dr_pose[1])**2) # the dead-reckoning error (true vs. dr_pose)
+    err_dr.append(dr_error) 
+    ekf_error = np.sqrt((true_pose[0]-mu[0])**2 + (true_pose[1]- mu[1])**2) # the EKF error (true vs. mu)
+    err_ekf.append(ekf_error)
+
     radius = 3 * np.sqrt((P[0, 0] + P[1, 1]) / 2) # P[0, 0] = uncertainty in x, P[1, 1] = uncertainty in y (both in px²)
     robot2_screen = to_screen(screen, mu, 0, 0)
     pygame.draw.circle(screen, (211, 211, 211), robot2_screen, radius, 1)
@@ -140,6 +155,15 @@ while running:
     pygame.display.flip()
 
 pygame.quit()
+
+plt.plot(times, err_dr, label='dead reckoning (no EKF)')
+plt.plot(times, err_ekf, label='EKF', color='red')
+plt.xlabel("time [s]")
+plt.ylabel("position error [px]")
+plt.title("Position error: dead reckoning vs. EKF")
+plt.legend()
+plt.savefig('error_plot.png', dpi=200)
+plt.show()
 
 
 
