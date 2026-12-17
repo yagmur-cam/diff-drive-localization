@@ -118,6 +118,8 @@ while running:
     if len(coordinates) > 1: # connects all the points in coordinates with smooth lines
         pygame.draw.aalines(screen, color_trajectory, False, coordinates)
 
+
+    # Euler step becomes the predict step, and the landmark measurement becomes the update step
     measurements = []
     robot_screen = to_screen(screen, true_pose, 0, 0)
     for lx, ly in landmarks: # each landmark acts as a sensor
